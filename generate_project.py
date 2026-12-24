@@ -76,6 +76,8 @@ for tag, (name, _, _, _, _) in specs.items():
             settings += f' TEST_TARGET_NAME = ImgEdge;'
         if mode == 'Debug':
             settings += ' SWIFT_OPTIMIZATION_LEVEL = "-Onone";'
+            if tag == 'app':
+                settings += ' ENABLE_TESTABILITY = YES;'
         obj(f'{tag}-{mode}', f'isa = XCBuildConfiguration; buildSettings = {{ {settings} }}; name = {mode};')
     obj(f'configlist-{tag}', f'isa = XCConfigurationList; buildConfigurations = ({", ".join(ref(f"{tag}-{m}", m) for m in ("Debug", "Release"))}); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
 lines += ['\t};', f'\trootObject = {ref("project")};', '}']
