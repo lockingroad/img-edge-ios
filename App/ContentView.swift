@@ -71,7 +71,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showShare) {
             if !busy, let image = result?.image ?? result?.annotation {
-                ActivityView(items: [image])
+                VStack(spacing: 0) {
+                    Text("分享处理结果").accessibilityIdentifier("shareSheetTitle")
+                    ActivityView(items: [image])
+                }
             }
         }
     }

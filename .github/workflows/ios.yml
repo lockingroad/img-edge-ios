@@ -6,6 +6,7 @@ on:
 jobs:
   test:
     runs-on: macos-15-intel
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -16,6 +17,7 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
             -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
       - name: Install and launch on simulator
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for k,vs in d.items() if "18-5" in k for v in vs if v["name"] == "iPhone 16"))')
@@ -36,6 +38,7 @@ jobs:
             ImgEdge-launch.png
           if-no-files-found: error
       - name: Run unit and UI tests
+        timeout-minutes: 30
         run: |
           xcodebuild test -project img-edge-ios.xcodeproj -scheme ImgEdge \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \

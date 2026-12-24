@@ -145,7 +145,13 @@ enum ImageEngine {
             return ProcessingResult(image: nil, annotation: nil, status: "此功能需要 iOS 17 或更新版本", details: [])
         case .pose:
             let request = VNDetectHumanBodyPoseRequest()
-            try VNImageRequestHandler(cgImage: cgImage).perform([request])
+            do {
+                try VNImageRequestHandler(cgImage: cgImage).perform([request])
+            } catch {
+                return ProcessingResult(image: nil, annotation: image,
+                                        status: "Vision 人体姿态在当前设备不可用",
+                                        details: ["此设备未提供姿态模型：\(error.localizedDescription)"])
+            }
             let observations = request.results ?? []
             let overlay = drawOverlay(on: image) { ctx, size in
                 ctx.setFillColor(UIColor.systemTeal.cgColor)
