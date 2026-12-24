@@ -15,6 +15,11 @@ jobs:
           xcodebuild test -project img-edge-ios.xcodeproj -scheme ImgEdge \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
             -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ImgEdge-test-results
+          path: build/DerivedData/Logs/Test/*.xcresult
       - name: Package simulator app
         if: success()
         run: |

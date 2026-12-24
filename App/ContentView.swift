@@ -83,7 +83,7 @@ struct ContentView: View {
             List(filtered) { feature in
                 Button {
                     selected = feature
-                    original = UIImage(named: "img_sample_\(feature.sample)")
+                    original = UIImage("img_sample_\(feature.sample)")
                     result = nil
                     strokes = []; selectedPoint = nil
                     amount = 0.5
@@ -91,7 +91,7 @@ struct ContentView: View {
                     run()
                 } label: {
                     HStack(spacing: 12) {
-                        Image(named: "img_sample_\(feature.sample)")
+                        Image("img_sample_\(feature.sample)")
                             .resizable().scaledToFill().frame(width: 56, height: 56)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 4) {
@@ -152,7 +152,7 @@ struct ContentView: View {
                         Label("导入照片", systemImage: "photo.on.rectangle")
                     }.accessibilityIdentifier("importPhoto")
                     Button("示例图片") {
-                        original = UIImage(named: "img_sample_\(feature.sample)")
+                        original = UIImage("img_sample_\(feature.sample)")
                         strokes = []; selectedPoint = nil
                         run()
                     }.accessibilityIdentifier("resetSample")
