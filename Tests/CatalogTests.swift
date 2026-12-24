@@ -25,4 +25,31 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(LocalAlgorithms.similarity(image, samples: [("同一图片", image)]).count, 1)
         XCTAssertTrue(LocalAlgorithms.quality(image).first?.contains("评分") == true)
     }
+    func testAllAndroidEntriesProduceWorkbenchOutput() throws {
+        for feature in FeatureCatalog.all {
+            let source = try XCTUnwrap(ImageEngine.sampleImage(named: feature.sample), "Missing sample for \(feature.id)")
+            let sample = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 320)).image { _ in
+                source.draw(in: CGRect(x: 0, y: 0, width: 320, height: 320))
+            }
+            let result = try ImageEngine.process(
+                sample, feature: feature, amount: 0.5,
+                point: CGPoint(x: 0.5, y: 0.5),
+                strokes: [[CGPoint(x: 0.45, y: 0.5), CGPoint(x: 0.55, y: 0.5)]],
+                lockBackground: false
+            )
+            XCTAssertFalse(result.status.isEmpty, "No status for \(feature.id)")
+            XCTAssertNotEqual(result.status, "图片不可用", "Sample failed for \(feature.id)")
+            let operation = try XCTUnwrap(feature.operation)
+            switch operation {
+            case .pointCutout, .sky, .bodyWarp, .inpaint,
+                 .exposure, .night, .color, .whiteBalance, .noise, .sharpen, .upscale, .blur:
+                XCTAssertNotNil(result.image, "No image produced by \(feature.id)")
+            case .quality, .similarity:
+                XCTAssertFalse(result.details.isEmpty, "No details produced by \(feature.id)")
+            default:
+                break
+            }
+        }
+    }
+
 }

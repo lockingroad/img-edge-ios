@@ -57,7 +57,7 @@ enum FeatureCatalog {
         .init(id: "hdrnet", title: "局部光影/HDR", reference: "HDRNet", category: .light, capability: .approximate, explanation: "Core Image 局部对比度/曝光调整；并未运行 HDRNet。", sample: "night", operation: .exposure),
         .init(id: "zero_dce", title: "暗光增强", reference: "Zero-DCE", category: .light, capability: .local, explanation: "Core Image 曝光与阴影提升；不是 Zero-DCE 模型。", sample: "night", operation: .night),
         .init(id: "depth_anything_v2", title: "虚拟补光/景深", reference: "Depth Anything V2", category: .light, capability: .approximate, explanation: "Core Image 焦外模糊模拟；不输出深度图。", sample: "portrait", operation: .blur),
-        .init(id: "seplut_3dlut", title: "调色/色彩迁移", reference: "SepLUT", category: .light, capability: .local, explanation: "Core Image 色温、饱和度调整；不是学习式色彩迁移。", sample: "scene", operation: .color),
+        .init(id: "seplut_3dlut", title: "调色/色彩迁移", reference: "SepLUT", category: .light, capability: .local, explanation: "Core Image 饱和度、对比度调整；不是学习式色彩迁移。", sample: "scene", operation: .color),
         .init(id: "deep_wb", title: "自动白平衡", reference: "DeepWB", category: .light, capability: .approximate, explanation: "Core Image 自动白平衡滤镜；并未运行 DeepWB。", sample: "scene", operation: .whiteBalance),
         .init(id: "migan_lama", title: "涂抹消除/修复", reference: "MI-GAN / LaMa", category: .restore, capability: .local, explanation: "手指涂抹后执行像素扩散修补；不是 MI-GAN 或 LaMa 模型。", sample: "scene", operation: .inpaint),
         .init(id: "nafnet", title: "去噪/去模糊", reference: "NAFNet", category: .restore, capability: .local, explanation: "Core Image 降噪；不恢复模型可学习的模糊细节。", sample: "night", operation: .noise),

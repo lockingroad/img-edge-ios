@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var result: ProcessingResult?
     @State private var amount = 0.5
     @State private var busy = false
+    @State private var processingID = UUID()
     @State private var error: String?
     @State private var compare = false
     @State private var showFavorites = false
@@ -43,23 +44,33 @@ struct ContentView: View {
             .toolbar {
                 if selected != nil {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("返回") { self.selected = nil; result = nil; error = nil }
+                        Button("返回") { self.selected = nil; result = nil; error = nil; compare = false }
                             .accessibilityIdentifier("backToCatalog")
                     }
                 }
             }
         }
         .onChange(of: photo) { _, newItem in
+            guard let newItem else { return }
             Task {
-                guard let data = try? await newItem?.loadTransferable(type: Data.self),
-                      let image = UIImage(data: data) else { return }
-                original = normalized(image)
-                strokes = []; selectedPoint = nil
-                run()
+                defer { photo = nil }
+                do {
+                    guard let data = try await newItem.loadTransferable(type: Data.self),
+                          let image = UIImage(data: data) else {
+                        error = "照片导入失败，请选择可读取的图片。"
+                        return
+                    }
+                    original = normalized(image)
+                    compare = false
+                    strokes = []; selectedPoint = nil
+                    run()
+                } catch {
+                    error = "照片导入失败：\(error.localizedDescription)"
+                }
             }
         }
         .sheet(isPresented: $showShare) {
-            if let image = result?.image ?? result?.annotation ?? original {
+            if !busy, let image = result?.image ?? result?.annotation {
                 ActivityView(items: [image])
             }
         }
@@ -80,10 +91,12 @@ struct ContentView: View {
                     ForEach(FeatureCategory.allCases) { item in categoryButton(item.rawValue, category: item) }
                 }.padding(.horizontal)
             }.padding(.vertical, 8)
+            .accessibilityIdentifier("categoryStrip")
             List(filtered) { feature in
                 Button {
                     selected = feature
-                    original = UIImage(named: "img_sample_\(feature.sample)")
+                    compare = false
+                    original = ImageEngine.sampleImage(named: feature.sample)
                     result = nil
                     strokes = []; selectedPoint = nil
                     amount = 0.5
@@ -91,7 +104,7 @@ struct ContentView: View {
                     run()
                 } label: {
                     HStack(spacing: 12) {
-                        Image("img_sample_\(feature.sample)")
+                        Image(uiImage: ImageEngine.sampleImage(named: feature.sample) ?? UIImage())
                             .resizable().scaledToFill().frame(width: 56, height: 56)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 4) {
@@ -152,7 +165,8 @@ struct ContentView: View {
                         Label("导入照片", systemImage: "photo.on.rectangle")
                     }.accessibilityIdentifier("importPhoto")
                     Button("示例图片") {
-                        original = UIImage(named: "img_sample_\(feature.sample)")
+                        original = ImageEngine.sampleImage(named: feature.sample)
+                        compare = false
                         strokes = []; selectedPoint = nil
                         run()
                     }.accessibilityIdentifier("resetSample")
@@ -184,7 +198,7 @@ struct ContentView: View {
                             .accessibilityIdentifier("compareToggle")
                         Spacer()
                         Button("分享/保存") { showShare = true }
-                            .disabled(original == nil)
+                            .disabled(busy || (result?.image == nil && result?.annotation == nil))
                             .accessibilityIdentifier("shareResult")
                     }
                 } else {
@@ -199,7 +213,9 @@ struct ContentView: View {
     }
 
     private func run() {
-        guard let original, let selected, selected.isRunnable, !busy else { return }
+        guard let original, let selected, selected.isRunnable else { return }
+        let id = UUID()
+        processingID = id
         busy = true
         error = nil
         result = nil
@@ -210,9 +226,15 @@ struct ContentView: View {
         Task.detached(priority: .userInitiated) {
             do {
                 let output = try ImageEngine.process(original, feature: selected, amount: value, point: point, strokes: strokes, lockBackground: locked)
-                await MainActor.run { result = output; busy = false }
+                await MainActor.run {
+                    guard processingID == id else { return }
+                    result = output; busy = false
+                }
             } catch {
-                await MainActor.run { self.error = "处理失败：\(error.localizedDescription)"; busy = false }
+                await MainActor.run {
+                    guard processingID == id else { return }
+                    self.error = "处理失败：\(error.localizedDescription)"; busy = false
+                }
             }
         }
     }

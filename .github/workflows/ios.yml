@@ -14,19 +14,19 @@ jobs:
         run: |
           xcodebuild test -project img-edge-ios.xcodeproj -scheme ImgEdge \
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
-            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
+            -derivedDataPath build/DerivedData -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ImgEdge-test-results
           path: build/DerivedData/Logs/Test/*.xcresult
       - name: Package simulator app
-        if: success()
+        if: always()
         run: |
           cd build/DerivedData/Build/Products/Debug-iphonesimulator
-          zip -r "$GITHUB_WORKSPACE/ImgEdge-simulator.zip" ImgEdge.app
+          if [ -d ImgEdge.app ]; then zip -r "$GITHUB_WORKSPACE/ImgEdge-simulator.zip" ImgEdge.app; fi
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: ImgEdge-simulator
           path: ImgEdge-simulator.zip

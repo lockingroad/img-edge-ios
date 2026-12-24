@@ -13,6 +13,11 @@ struct ProcessingResult {
 enum ImageEngine {
     private static let context = CIContext()
 
+    static func sampleImage(named name: String) -> UIImage? {
+        guard let path = Bundle.main.path(forResource: "img_sample_\(name)", ofType: "jpg") else { return nil }
+        return UIImage(contentsOfFile: path)
+    }
+
     static func process(_ image: UIImage, feature: Feature, amount: Double, point: CGPoint? = nil, strokes: [[CGPoint]] = [], lockBackground: Bool = true) throws -> ProcessingResult {
         guard let cgImage = image.cgImage, let operation = feature.operation else {
             return ProcessingResult(image: nil, annotation: nil, status: "此功能需要额外模型", details: [])
@@ -112,7 +117,7 @@ enum ImageEngine {
         case .similarity:
             let gallery = ["人像": "portrait", "全身": "fullbody", "夜景": "night", "场景": "scene"]
                 .compactMap { label, asset -> (String,UIImage)? in
-                    guard let image = UIImage(named: "img_sample_\(asset)") else { return nil }
+                    guard let image = sampleImage(named: asset) else { return nil }
                     return (label,image)
                 }
             return ProcessingResult(image: nil, annotation: nil,

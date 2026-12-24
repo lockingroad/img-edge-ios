@@ -17,6 +17,8 @@ struct InteractiveImage: View {
             let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
             ZStack {
                 Image(uiImage: image).resizable().frame(width: size.width, height: size.height)
+                    .accessibilityLabel("图像画布")
+                    .accessibilityIdentifier("workbenchCanvas")
                 if mode == .inpaint && showStrokes {
                     ForEach(strokes.indices, id: \.self) { index in
                         Path { path in
@@ -51,9 +53,6 @@ struct InteractiveImage: View {
                 }
                 isDrawing = false
             })
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("图像画布")
-            .accessibilityIdentifier("workbenchCanvas")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(height: 320)
