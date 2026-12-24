@@ -25,12 +25,15 @@ final class ImgEdgeUITests: XCTestCase {
     func testLocalRetouchInteraction() {
         let app = XCUIApplication()
         app.launch()
+        app.buttons["修复与增强"].tap()
+        XCTAssertTrue(app.buttons["feature_migan_lama"].waitForExistence(timeout: 10))
         app.buttons["feature_migan_lama"].tap()
         let canvas = app.descendants(matching: .any)["workbenchCanvas"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 10))
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)))
         app.buttons["runFeature"].tap()
         XCTAssertTrue(app.buttons["clearBrush"].exists)
+        XCTAssertTrue(app.staticTexts["processingStatus"].waitForExistence(timeout: 10))
     }
 
     func testFavoritesFilter() {

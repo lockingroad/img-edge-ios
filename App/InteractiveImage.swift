@@ -51,11 +51,13 @@ struct InteractiveImage: View {
                 }
                 isDrawing = false
             })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("图像画布")
+            .accessibilityIdentifier("workbenchCanvas")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(height: 320)
         .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityIdentifier("workbenchCanvas")
     }
 
     @State private var isDrawing = false
