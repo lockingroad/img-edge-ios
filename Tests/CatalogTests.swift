@@ -19,6 +19,13 @@ final class CatalogTests: XCTestCase {
         }
         let cutout = try XCTUnwrap(LocalAlgorithms.pointCutout(image, at: CGPoint(x: 0.25, y: 0.5), tolerance: 0.2))
         XCTAssertNotNil(cutout.pngData())
+        let otherSide = try XCTUnwrap(LocalAlgorithms.pointCutout(image, at: CGPoint(x: 0.75, y: 0.5), tolerance: 0.2))
+        let leftPixels = try XCTUnwrap(PixelImage(cutout))
+        let rightPixels = try XCTUnwrap(PixelImage(otherSide))
+        let leftIndex = (16 * 32 + 8) * 4 + 3
+        let rightIndex = (16 * 32 + 24) * 4 + 3
+        XCTAssertGreaterThan(leftPixels.rgba[leftIndex], leftPixels.rgba[rightIndex])
+        XCTAssertGreaterThan(rightPixels.rgba[rightIndex], rightPixels.rgba[leftIndex])
         let repaired = try XCTUnwrap(LocalAlgorithms.inpaint(image, strokes: [[CGPoint(x: 0.5, y: 0.5)]], brush: 0.5))
         XCTAssertNotNil(repaired.cgImage)
         XCTAssertNotNil(LocalAlgorithms.bodyWarp(image, strength: 0.5, lockedMask: nil))

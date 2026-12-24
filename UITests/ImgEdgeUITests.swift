@@ -95,6 +95,25 @@ final class ImgEdgeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["processingStatus"].waitForExistence(timeout: 10))
     }
 
+    func testPointCutoutUsesLatestTap() {
+        let app = XCUIApplication()
+        app.launch()
+        selectCategory("抠图与分割", in: app)
+        let feature = app.buttons["feature_sam2_tiny"]
+        XCTAssertTrue(feature.waitForExistence(timeout: 10))
+        feature.tap()
+        let canvas = app.descendants(matching: .any)["workbenchCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+        let first = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+        let second = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+        first.tap()
+        second.tap()
+        let status = app.staticTexts["processingStatus"]
+        expectation(for: NSPredicate(format: "label == %@", "点击区域颜色连通抠图完成"), evaluatedWith: status)
+        waitForExpectations(timeout: 30)
+        XCTAssertTrue(app.buttons["shareResult"].isEnabled)
+    }
+
     func testColorQualityAndSimilarityWorkbench() {
         let app = XCUIApplication()
         app.launch()

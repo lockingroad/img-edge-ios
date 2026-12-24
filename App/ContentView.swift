@@ -65,7 +65,7 @@ struct ContentView: View {
                     strokes = []; selectedPoint = nil
                     run()
                 } catch {
-                    error = "照片导入失败：\(error.localizedDescription)"
+                    self.error = "照片导入失败：\(error.localizedDescription)"
                 }
             }
         }
