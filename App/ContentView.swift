@@ -16,6 +16,9 @@ struct ContentView: View {
     @State private var compare = false
     @State private var showFavorites = false
     @State private var showShare = false
+    @State private var strokes: [[CGPoint]] = []
+    @State private var selectedPoint: CGPoint?
+    @State private var backgroundLock = true
 
     private var filtered: [Feature] {
         FeatureCatalog.all.filter { feature in
@@ -51,6 +54,7 @@ struct ContentView: View {
                 guard let data = try? await newItem?.loadTransferable(type: Data.self),
                       let image = UIImage(data: data) else { return }
                 original = normalized(image)
+                strokes = []; selectedPoint = nil
                 run()
             }
         }
@@ -81,6 +85,7 @@ struct ContentView: View {
                     selected = feature
                     original = UIImage(named: "img_sample_\(feature.sample)")
                     result = nil
+                    strokes = []; selectedPoint = nil
                     amount = 0.5
                     error = nil
                     run()
@@ -130,10 +135,10 @@ struct ContentView: View {
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
                 if let image = (compare ? original : result?.image ?? result?.annotation ?? original) {
-                    Image(uiImage: image).resizable().scaledToFit()
-                        .frame(maxWidth: .infinity).frame(height: 320)
-                        .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-                        .accessibilityIdentifier("workbenchCanvas")
+                    InteractiveImage(image: image, mode: feature.operation, brushWidth: amount,
+                                     strokes: $strokes, selectedPoint: $selectedPoint,
+                                     onPointSelected: { run() }, onStrokeStarted: { result = nil },
+                                     showStrokes: result == nil)
                 }
                 HStack {
                     Text(result?.status ?? (busy ? "正在本机处理…" : "就绪"))
@@ -148,6 +153,7 @@ struct ContentView: View {
                     }.accessibilityIdentifier("importPhoto")
                     Button("示例图片") {
                         original = UIImage(named: "img_sample_\(feature.sample)")
+                        strokes = []; selectedPoint = nil
                         run()
                     }.accessibilityIdentifier("resetSample")
                     Spacer()
@@ -157,6 +163,17 @@ struct ContentView: View {
                         Text("强度")
                         Slider(value: $amount, in: 0...1)
                             .accessibilityIdentifier("intensitySlider")
+                    }
+                    if feature.operation == .inpaint {
+                        Button("清除涂抹") { strokes = []; result = nil }
+                            .accessibilityIdentifier("clearBrush")
+                    }
+                    if feature.operation == .pointCutout {
+                        Text("轻点画面选择需要抠出的区域").font(.caption)
+                    }
+                    if feature.operation == .bodyWarp {
+                        Toggle("锁定背景", isOn: $backgroundLock)
+                            .accessibilityIdentifier("backgroundLock")
                     }
                     Button("运行") { run() }
                         .buttonStyle(.borderedProminent)
@@ -182,14 +199,17 @@ struct ContentView: View {
     }
 
     private func run() {
-        guard let original, let selected, selected.isRunnable else { return }
+        guard let original, let selected, selected.isRunnable, !busy else { return }
         busy = true
         error = nil
         result = nil
         let value = amount
+        let point = selectedPoint
+        let strokes = strokes
+        let locked = backgroundLock
         Task.detached(priority: .userInitiated) {
             do {
-                let output = try ImageEngine.process(original, feature: selected, amount: value)
+                let output = try ImageEngine.process(original, feature: selected, amount: value, point: point, strokes: strokes, lockBackground: locked)
                 await MainActor.run { result = output; busy = false }
             } catch {
                 await MainActor.run { self.error = "处理失败：\(error.localizedDescription)"; busy = false }

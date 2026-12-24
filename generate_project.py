@@ -9,8 +9,8 @@ def uid(key):
     return hashlib.sha1(key.encode()).hexdigest()[:24].upper()
 
 files = {
-    'App': ['ImgEdgeApp.swift', 'ContentView.swift'],
-    'Core': ['FeatureCatalog.swift', 'ImageEngine.swift'],
+    'App': ['ImgEdgeApp.swift', 'ContentView.swift', 'InteractiveImage.swift'],
+    'Core': ['FeatureCatalog.swift', 'ImageEngine.swift', 'LocalAlgorithms.swift'],
     'Resources': ['img_sample_portrait.jpg', 'img_sample_fullbody.jpg', 'img_sample_night.jpg', 'img_sample_scene.jpg', 'Info.plist'],
     'Tests': ['CatalogTests.swift'],
     'UITests': ['ImgEdgeUITests.swift'],

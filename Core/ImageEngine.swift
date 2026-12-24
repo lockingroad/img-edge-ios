@@ -13,7 +13,7 @@ struct ProcessingResult {
 enum ImageEngine {
     private static let context = CIContext()
 
-    static func process(_ image: UIImage, feature: Feature, amount: Double) throws -> ProcessingResult {
+    static func process(_ image: UIImage, feature: Feature, amount: Double, point: CGPoint? = nil, strokes: [[CGPoint]] = [], lockBackground: Bool = true) throws -> ProcessingResult {
         guard let cgImage = image.cgImage, let operation = feature.operation else {
             return ProcessingResult(image: nil, annotation: nil, status: "此功能需要额外模型", details: [])
         }
@@ -58,6 +58,65 @@ enum ImageEngine {
             }
             return ProcessingResult(image: nil, annotation: overlay,
                                     status: "Vision 检测到 \(faces.count) 张人脸", details: [])
+        case .makeup:
+            let request = VNDetectFaceLandmarksRequest()
+            try VNImageRequestHandler(cgImage: cgImage).perform([request])
+            let faces = request.results ?? []
+            let output = drawOverlay(on: image) { ctx, size in
+                ctx.setFillColor(UIColor.systemPink.withAlphaComponent(CGFloat(0.25 + amount * 0.4)).cgColor)
+                for face in faces {
+                    guard let lips = face.landmarks?.outerLips else { continue }
+                    let box = imageRect(face.boundingBox, size: size)
+                    let points = lips.normalizedPoints.map {
+                        CGPoint(x: box.minX + CGFloat($0.x)*box.width,
+                                y: box.maxY - CGFloat($0.y)*box.height)
+                    }
+                    guard let first = points.first else { continue }
+                    ctx.move(to: first)
+                    for value in points.dropFirst() { ctx.addLine(to: value) }
+                    ctx.closePath(); ctx.fillPath()
+                }
+            }
+            return ProcessingResult(image: output, annotation: nil,
+                                    status: "已按 Vision 面部轮廓着色：\(faces.count) 张脸", details: [])
+        case .pointCutout:
+            guard let point else { return ProcessingResult(image: nil, annotation: nil,
+                status: "轻点画面任意物体以选定颜色连通区域", details: []) }
+            return ProcessingResult(image: LocalAlgorithms.pointCutout(image, at: point, tolerance: amount),
+                                    annotation: nil, status: "点击区域颜色连通抠图完成", details: [])
+        case .sky:
+            return ProcessingResult(image: LocalAlgorithms.skyColor(image, strength: amount), annotation: nil,
+                                    status: "天空色彩启发式处理完成", details: [])
+        case .bodyWarp:
+            var mask: CVPixelBuffer?
+            if lockBackground {
+                let request = VNGeneratePersonSegmentationRequest()
+                request.qualityLevel = .balanced
+                request.outputPixelFormat = kCVPixelFormatType_OneComponent8
+                try VNImageRequestHandler(cgImage: cgImage).perform([request])
+                mask = request.results?.first?.pixelBuffer
+            }
+            return ProcessingResult(image: LocalAlgorithms.bodyWarp(image, strength: amount, lockedMask: mask),
+                                    annotation: nil,
+                                    status: mask == nil ? "局部像素形变完成（未锁定背景）" : "人物形变完成，已使用 Vision 掩膜保护背景",
+                                    details: [])
+        case .inpaint:
+            guard !strokes.isEmpty else { return ProcessingResult(image: nil, annotation: nil,
+                status: "请用手指涂抹要修补的区域，再点运行", details: []) }
+            return ProcessingResult(image: LocalAlgorithms.inpaint(image, strokes: strokes, brush: amount),
+                                    annotation: nil, status: "涂抹区域已完成本地扩散修补", details: [])
+        case .quality:
+            let details = LocalAlgorithms.quality(image)
+            return ProcessingResult(image: nil, annotation: nil, status: details.first ?? "评分不可用",
+                                    details: Array(details.dropFirst()))
+        case .similarity:
+            let gallery = ["人像": "portrait", "全身": "fullbody", "夜景": "night", "场景": "scene"]
+                .compactMap { label, asset -> (String,UIImage)? in
+                    guard let image = UIImage(named: "img_sample_\(asset)") else { return nil }
+                    return (label,image)
+                }
+            return ProcessingResult(image: nil, annotation: nil,
+                                    status: "四张示例图的颜色/亮度相似度排序", details: LocalAlgorithms.similarity(image, samples: gallery))
         case .personMask:
             let request = VNGeneratePersonSegmentationRequest()
             request.qualityLevel = .accurate
@@ -129,7 +188,7 @@ enum ImageEngine {
                 for animal in animals { ctx.stroke(imageRect(animal.boundingBox, size: size)) }
             }
             return ProcessingResult(image: nil, annotation: overlay, status: "检测到 \(animals.count) 只猫/狗", details: animals.compactMap { $0.labels.first?.identifier })
-        case .exposure, .night, .color, .whiteBalance, .noise, .sharpen, .upscale, .blur, .quality:
+        case .exposure, .night, .color, .whiteBalance, .noise, .sharpen, .upscale, .blur:
             return applyFilter(image, operation: operation, amount: amount)
         }
     }
