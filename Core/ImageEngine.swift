@@ -171,13 +171,6 @@ enum ImageEngine {
             let details = lines.compactMap { $0.topCandidates(1).first?.string }
                 + codes.compactMap { $0.payloadStringValue }
             return ProcessingResult(image: nil, annotation: overlay, status: "识别 \(lines.count) 行文字、\(codes.count) 个条码", details: details)
-        case .classify:
-            let request = VNClassifyImageRequest()
-            try VNImageRequestHandler(cgImage: cgImage).perform([request])
-            let details = (request.results ?? []).prefix(5).map {
-                "\($0.identifier) · \(Int($0.confidence * 100))%"
-            }
-            return ProcessingResult(image: nil, annotation: nil, status: "Vision 图片分类（非相似图检索）", details: details)
         case .animals:
             let request = VNRecognizeAnimalsRequest()
             try VNImageRequestHandler(cgImage: cgImage).perform([request])
